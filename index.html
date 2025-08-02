@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>မြန်မာစာသား ရေးသားခြင်း ဘော့တ်</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .container {
+            background-color: #ffffff;
+            border-radius: 1rem; /* rounded-xl */
+            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.1); /* shadow-lg */
+            padding: 2.5rem; /* p-10 */
+            max-width: 800px;
+            width: 100%;
+            text-align: center;
+        }
+        .input-field {
+            width: 100%;
+            padding: 0.75rem; /* p-3 */
+            margin-top: 0.5rem; /* mt-2 */
+            margin-bottom: 1rem; /* mb-4 */
+            border: 1px solid #d1d5db; /* border-gray-300 */
+            border-radius: 0.5rem; /* rounded-lg */
+            font-size: 1rem; /* text-base */
+            box-sizing: border-box;
+        }
+        .textarea-field {
+            width: 100%;
+            padding: 0.75rem; /* p-3 */
+            margin-top: 0.5rem; /* mt-2 */
+            margin-bottom: 1rem; /* mb-4 */
+            border: 1px solid #d1d5db; /* border-gray-300 */
+            border-radius: 0.5rem; /* rounded-lg */
+            font-size: 1rem; /* text-base */
+            min-height: 100px;
+            resize: vertical;
+            box-sizing: border-box;
+        }
+        .button-primary {
+            background-color: #4f46e5; /* indigo-600 */
+            color: #ffffff;
+            padding: 0.75rem 1.5rem; /* px-6 py-3 */
+            border-radius: 0.75rem; /* rounded-xl */
+            font-weight: 600; /* font-semibold */
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+            border: none;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .button-primary:hover {
+            background-color: #4338ca; /* indigo-700 */
+        }
+        .loading-spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #4f46e5;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+            display: none; /* Hidden by default */
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="text-3xl font-bold text-gray-800 mb-6">မြန်မာစာသား ရေးသားခြင်း ဘော့တ်</h1>
+        <p class="text-gray-600 mb-8">သင့်ထုတ်ကုန် သို့မဟုတ် ဝန်ဆောင်မှုအတွက် စာသားရေးသားရန် အောက်ပါမေးခွန်းများကို ဖြေကြားပေးပါ။</p>
+
+        <div id="question-container" class="mb-6">
+            <label for="user-input" class="block text-lg font-medium text-gray-700 mb-2" id="question-label"></label>
+            <input type="text" id="user-input" class="input-field" placeholder="သင်၏အဖြေကို ဤနေရာတွင် ရိုက်ထည့်ပါ">
+            <textarea id="user-textarea" class="textarea-field hidden" placeholder="သင်၏အဖြေကို ဤနေရာတွင် ရိုက်ထည့်ပါ"></textarea>
+            <button id="next-button" class="button-primary">နောက်တစ်ခု</button>
+        </div>
+
+        <div id="loading-indicator" class="loading-spinner"></div>
+
+        <div id="result-container" class="mt-8 hidden">
+            <h2 class="text-2xl font-semibold text-gray-800 mb-4">သင်၏ ရေးသားထားသော စာသား</h2>
+            <div id="generated-copy" class="bg-gray-50 p-6 rounded-lg text-left text-gray-800 leading-relaxed whitespace-pre-wrap"></div>
+            <button id="restart-button" class="button-primary mt-6">ပြန်စရန်</button>
+        </div>
+    </div>
+
+    <script type="module">
+        const questionLabel = document.getElementById('question-label');
+        const userInput = document.getElementById('user-input');
+        const userTextarea = document.getElementById('user-textarea');
+        const nextButton = document.getElementById('next-button');
+        const questionContainer = document.getElementById('question-container');
+        const loadingIndicator = document.getElementById('loading-indicator');
+        const resultContainer = document.getElementById('result-container');
+        const generatedCopy = document.getElementById('generated-copy');
+        const restartButton = document.getElementById('restart-button');
+
+        let currentQuestionIndex = 0;
+        const answers = {};
+
+        const questions = [
+            { id: 'productName', type: 'input', text: 'သင်၏ ထုတ်ကုန် သို့မဟုတ် ဝန်ဆောင်မှု၏ အမည်က ဘာလဲ။' },
+            { id: 'targetAudience', type: 'textarea', text: 'သင်၏ ပစ်မှတ်ထားသော ပရိသတ်က ဘယ်သူတွေလဲ။' },
+            { id: 'keyBenefit', type: 'textarea', text: 'သင်၏ ထုတ်ကုန် သို့မဟုတ် ဝန်ဆောင်မှု၏ အဓိက အကျိုးကျေးဇူး သို့မဟုတ် ဖြေရှင်းပေးနိုင်သော ပြဿနာက ဘာလဲ။' },
+            // New question added here
+            { id: 'pricing', type: 'input', text: 'သင်၏ ထုတ်ကုန် သို့မဟုတ် ဝန်ဆောင်မှု၏ စျေးနှုန်း သို့မဟုတ် စျေးနှုန်းပုံစံက ဘယ်လိုလဲ။' },
+            { id: 'callToAction', type: 'input', text: 'ဖောက်သည်များ ဘာလုပ်စေချင်တာလဲ။ (ဥပမာ- ဝယ်ပါ, စာရင်းသွင်းပါ, ပိုမိုလေ့လာပါ)' },
+            { id: 'toneOfVoice', type: 'input', text: 'စာသား၏ အသံက ဘယ်လိုဖြစ်စေချင်တာလဲ။ (ဥပမာ- ဖော်ရွေသော, ပရော်ဖက်ရှင်နယ်, စိတ်လှုပ်ရှားဖွယ်)' },
+            { id: 'lengthPreference', type: 'input', text: 'စာသားကို ဘယ်လောက်ရှည်စေချင်တာလဲ။ (ဥပမာ- တိုတို, အလယ်အလတ်, ရှည်လျား)' }
+        ];
+
+        function displayQuestion() {
+            if (currentQuestionIndex < questions.length) {
+                const q = questions[currentQuestionIndex];
+                questionLabel.textContent = q.text;
+                if (q.type === 'input') {
+                    userInput.classList.remove('hidden');
+                    userTextarea.classList.add('hidden');
+                    userInput.value = '';
+                } else {
+                    userInput.classList.add('hidden');
+                    userTextarea.classList.remove('hidden');
+                    userTextarea.value = '';
+                }
+                userInput.focus();
+                userTextarea.focus(); // Focus on the visible one
+            } else {
+                generateCopy();
+            }
+        }
+
+        async function generateCopy() {
+            questionContainer.classList.add('hidden');
+            loadingIndicator.style.display = 'block';
+
+            const prompt = `
+            အောက်ပါအချက်အလက်များကို အသုံးပြု၍ မြန်မာဘာသာဖြင့် စာသားတစ်ခု ရေးသားပေးပါ။
+
+            ထုတ်ကုန်/ဝန်ဆောင်မှု အမည်: ${answers.productName}
+            ပစ်မှတ်ပရိသတ်: ${answers.targetAudience}
+            အဓိက အကျိုးကျေးဇူး/ဖြေရှင်းနိုင်သော ပြဿနာ: ${answers.keyBenefit}
+            စျေးနှုန်း/စျေးနှုန်းပုံစံ: ${answers.pricing}
+            လုပ်ဆောင်ရန် တိုက်တွန်းချက် (Call to Action): ${answers.callToAction}
+            အသံ: ${answers.toneOfVoice}
+            အရှည်: ${answers.lengthPreference}
+
+            ဤအချက်အလက်များကို အခြေခံ၍ ဆွဲဆောင်မှုရှိသော စာသားကို ရေးသားပါ။
+            `;
+
+            let chatHistory = [];
+            chatHistory.push({ role: "user", parts: [{ text: prompt }] });
+            const payload = { contents: chatHistory };
+            const apiKey = ""; // If you want to use models other than gemini-2.5-flash-preview-05-20 or imagen-3.0-generate-002, provide an API key here. Otherwise, leave this as-is.
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+
+            let response;
+            let result;
+            let retries = 0;
+            const maxRetries = 5;
+            const baseDelay = 1000; // 1 second
+
+            while (retries < maxRetries) {
+                try {
+                    response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (response.ok) {
+                        result = await response.json();
+                        break; // Success, exit loop
+                    } else if (response.status === 429) {
+                        // Too Many Requests, implement exponential backoff
+                        const delay = baseDelay * Math.pow(2, retries);
+                        console.warn(`Rate limit hit. Retrying in ${delay / 1000} seconds...`);
+                        await new Promise(resolve => setTimeout(resolve, delay));
+                        retries++;
+                    } else {
+                        // Other errors, throw to catch block
+                        throw new Error(`API error: ${response.status} ${response.statusText}`);
+                    }
+                } catch (error) {
+                    console.error('Error fetching API:', error);
+                    generatedCopy.textContent = 'စာသားထုတ်လုပ်ရာတွင် အမှားတစ်ခု ဖြစ်ပွားခဲ့သည်။ ကျေးဇူးပြု၍ နောက်မှ ထပ်မံကြိုးစားပါ။';
+                    loadingIndicator.style.display = 'none';
+                    resultContainer.classList.remove('hidden');
+                    return;
+                }
+            }
+
+            if (!result) {
+                generatedCopy.textContent = 'API တုံ့ပြန်မှုကို လက်ခံရရှိခြင်း မရှိပါ။ ကျေးဇူးပြု၍ နောက်မှ ထပ်မံကြိုးစားပါ။';
+                loadingIndicator.style.display = 'none';
+                resultContainer.classList.remove('hidden');
+                return;
+            }
+
+            if (result.candidates && result.candidates.length > 0 &&
+                result.candidates[0].content && result.candidates[0].content.parts &&
+                result.candidates[0].content.parts.length > 0) {
+                const text = result.candidates[0].content.parts[0].text;
+                generatedCopy.textContent = text;
+            } else {
+                generatedCopy.textContent = 'စာသားထုတ်လုပ်ရာတွင် ပြဿနာရှိပါသည်။ ကျေးဇူးပြု၍ ထပ်မံကြိုးစားပါ။';
+            }
+
+            loadingIndicator.style.display = 'none';
+            resultContainer.classList.remove('hidden');
+        }
+
+        nextButton.addEventListener('click', () => {
+            const currentQuestion = questions[currentQuestionIndex];
+            let answer;
+            if (currentQuestion.type === 'input') {
+                answer = userInput.value.trim();
+            } else {
+                answer = userTextarea.value.trim();
+            }
+
+            if (answer === '') {
+                alert('ကျေးဇူးပြု၍ အဖြေဖြည့်သွင်းပါ။'); // Using alert for simplicity, would use custom modal in production
+                return;
+            }
+
+            answers[currentQuestion.id] = answer;
+            currentQuestionIndex++;
+            displayQuestion();
+        });
+
+        restartButton.addEventListener('click', () => {
+            currentQuestionIndex = 0;
+            for (const key in answers) {
+                delete answers[key];
+            }
+            resultContainer.classList.add('hidden');
+            questionContainer.classList.remove('hidden');
+            displayQuestion();
+        });
+
+        // Initial display
+        displayQuestion();
+    </script>
+</body>
+</html>
